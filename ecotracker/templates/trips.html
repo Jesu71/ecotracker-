@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>EcoTracker</h1>
+        <nav>
+            {% if 'username' in session %}
+                <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Iniciar sesión</a>
+                <a href="{{ url_for('register') }}">Registrarse</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        <h2>Registro de Viajes</h2>
+        <form id="tripForm">
+            <label for="type">Selecciona tipo de transporte:</label>
+            <select name="type" id="type" required>
+                <option value="" disabled selected>Selecciona tipo de transporte</option>
+                <option value="car">Coche</option>
+                <option value="bus">Bus</option>
+                <option value="bike">Bicicleta</option>
+            </select>
+
+            <label for="distance">Distancia (km):</label>
+            <input type="number" name="distance" id="distance" placeholder="Distancia (km)" required>
+
+            <label for="date">Fecha:</label>
+            <input type="date" name="date" id="date" required>
+
+            <button type="submit">Agregar Viaje</button>
+        </form>
+
+        <div id="tripResults"></div>
+    </main>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
