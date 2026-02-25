@@ -10,7 +10,7 @@ trips = {}
 @app.route('/')
 def index():
     if 'username' in session:
-        return render_template('trips.html', username=session['username'])
+        return redirect(url_for('dashboard'))
     return render_template('index.html')
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -34,6 +34,24 @@ def login():
             return redirect(url_for('index'))
         return "Credenciales incorrectas", 401
     return render_template('login.html')
+
+@app.route('/dashboard')
+def dashboard():
+    if 'username' not in session:
+        return redirect(url_for('login'))
+    return render_template('dashboard.html')
+
+@app.route('/register_food')
+def register_food():
+    if 'username' not in session:
+        return redirect(url_for('login'))
+    return render_template('register_food.html')
+
+@app.route('/register_trip')
+def register_trip():
+    if 'username' not in session:
+        return redirect(url_for('login'))
+    return render_template('trips.html')
 
 @app.route('/logout')
 def logout():
@@ -124,5 +142,95 @@ def add_trip():
         'vehicle_type': {'car': 'Coche', 'bus': 'Bus', 'bike': 'Bicicleta'}.get(trip_type, 'Desconocido'),
         'recommendation': recommendation
     })
+    
+    # Factores de emisión de comidas (kg CO₂/kg de alimento)
+FOOD_EMISSION_FACTORS = {
+    'pollo': 4.5,
+    'res': 27.0,
+    'cerdo': 6.1,
+    'pescado': 5.1,
+    'huevos': 4.5,
+    'leche': 1.5,
+    'queso': 13.5,
+    'arroz': 2.7,
+    'pasta': 1.3,
+    'pan': 0.9,
+    'frutas': 0.5,
+    'verduras': 0.3,
+    'hamburguesa': 2.5,  # Comida rápida
+    'pizza': 2.0,        # Comida rápida
+    'papas_fritas': 1.5, # Comida rápida
+    'ensalada': 0.2      # Comida saludable
+}
+
+# Clasificación de alimentos
+FOOD_CATEGORIES = {
+    'saludable': ['pollo', 'pescado', 'huevos', 'leche', 'arroz', 'pasta', 'pan', 'frutas', 'verduras', 'ensalada'],
+    'rapida': ['hamburguesa', 'pizza', 'papas_fritas'],
+}
+
+def get_food_recommendation(food_type, amount):
+    emissions = amount * FOOD_EMISSION_FACTORS.get(food_type, 0)
+    category = 'saludable' if food_type in FOOD_CATEGORIES['saludable'] else 'rapida'
+
+    if category == 'saludable':
+        message = f"¡Buena elección! Comer {food_type} es saludable y generó {emissions:.2f} kg de CO₂."
+    else:
+        message = f"Considera comer algo más saludable. Comer {food_type} generó {emissions:.2f} kg de CO₂."
+
+    return {
+        'emissions': emissions,
+        'message': message,
+        'category': category
+    }
+
+@app.route('/add_food', methods=['POST'])
+def add_food():
+    if 'username' not in session:
+        return jsonify({'error': 'No has iniciado sesión'}), 401
+
+    data = request.get_json()
+    if not data:
+        return jsonify({'error': 'Datos no válidos'}), 400
+
+    food_type = data.get('type')
+    amount = data.get('amount')
+
+    if not food_type or not amount:
+        return jsonify({'error': 'Faltan datos'}), 400
+
+    try:
+        amount = float(amount)
+    except ValueError:
+        return jsonify({'error': 'La cantidad debe ser un número'}), 400
+
+    recommendation = get_food_recommendation(food_type, amount)
+
+    food_record = {
+        'type': food_type,
+        'amount': amount,
+        'date': data.get('date'),
+        'emissions': recommendation['emissions'],
+        'category': recommendation['category']
+    }
+
+    if 'users' not in globals():
+        global users
+        users = {}
+
+    if session['username'] not in users:
+        users[session['username']] = {'trips': [], 'foods': []}
+    elif 'foods' not in users[session['username']]:
+        users[session['username']]['foods'] = []
+
+    users[session['username']]['foods'].append(food_record)
+
+    return jsonify({
+        'status': 'success',
+        'emissions': recommendation['emissions'],
+        'message': recommendation['message'],
+        'category': recommendation['category']
+    })
+    
 if __name__ == '__main__':
     app.run(debug=True)

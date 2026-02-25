@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Dashboard</h2>
+<div class="dashboard-options">
+    <a href="{{ url_for('register_trip') }}" class="dashboard-button">Registrar Viaje</a>
+    <a href="{{ url_for('register_food') }}" class="dashboard-button">Registrar Comida</a>
+</div>
+{% endblock %}
